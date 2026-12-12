@@ -381,48 +381,46 @@ function ProjectCard({ project }: { project: import("@/app/api/bio/route").BioPr
       target="_blank"
       rel="noopener noreferrer"
       className="group relative block rounded-xl overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
-      style={{ border: "1px solid rgba(255,255,255,0.08)" }}
+      style={{ border: "1px solid rgba(255,255,255,0.08)", minHeight: "120px" }}
     >
-      <div className="flex">
-        {/* Left — text */}
-        <div className="flex-1 p-3.5 min-w-0 z-10 relative">
-          <div className="flex items-center gap-1.5 mb-1">
-            <h3 className="text-sm font-medium text-white/90" style={{ fontFamily: "var(--font-display)" }}>
-              {project.title}
-            </h3>
-            <ArrowUpRight className="h-3 w-3 text-white/20 group-hover:text-white/50 transition-colors" />
-          </div>
-          <p className="text-xs text-white/40 leading-relaxed line-clamp-2">{project.description}</p>
-          {project.tags && project.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-2">
-              {project.tags.map((tag) => (
-                <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-white/30" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
+      {/* Background image — fills entire card */}
+      {project.image && (
+        <>
+          { }
+          <img
+            src={project.image}
+            alt={project.title}
+            className="absolute inset-0 w-full h-full object-cover object-top"
+            loading="lazy"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = "none";
+            }}
+          />
+          {/* Gradient overlay — long fade from solid (left) to transparent (right) */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "linear-gradient(to right, #0a0a0a 0%, rgba(10,10,10,0.95) 25%, rgba(10,10,10,0.7) 45%, rgba(10,10,10,0.3) 65%, transparent 85%)",
+            }}
+          />
+        </>
+      )}
+      {/* Text content on top */}
+      <div className="relative z-10 p-3.5 max-w-[65%]">
+        <div className="flex items-center gap-1.5 mb-1">
+          <h3 className="text-sm font-medium text-white/90" style={{ fontFamily: "var(--font-display)" }}>
+            {project.title}
+          </h3>
+          <ArrowUpRight className="h-3 w-3 text-white/20 group-hover:text-white/50 transition-colors" />
         </div>
-        {/* Right — screenshot with clean fade */}
-        {project.image && (
-          <div className="relative w-28 sm:w-36 shrink-0 overflow-hidden">
-            {/* Clean gradient fade from card bg to image */}
-            <div
-              className="absolute inset-0 z-10 pointer-events-none"
-              style={{
-                background: "linear-gradient(to right, #0a0a0a 0%, rgba(10,10,10,0.6) 15%, transparent 40%)",
-              }}
-            />
-            { }
-            <img
-              src={project.image}
-              alt={project.title}
-              className="absolute inset-0 w-full h-full object-cover object-top"
-              loading="lazy"
-              onError={(e) => {
-                (e.target as HTMLImageElement).parentElement!.style.display = "none";
-              }}
-            />
+        <p className="text-xs text-white/40 leading-relaxed line-clamp-2">{project.description}</p>
+        {project.tags && project.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {project.tags.map((tag) => (
+              <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-white/30" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+                {tag}
+              </span>
+            ))}
           </div>
         )}
       </div>
