@@ -674,14 +674,17 @@ export function PromoDetailView() {
                           {p.notes}
                         </p>
                       )}
-                      {/* Split amount editor */}
+                      {/* Split amount editor — auto-calculates 20% when assigning a collaborator */}
                       <div className="border-t pt-2 flex items-center gap-2 flex-wrap">
                         <span className="text-xs text-muted-foreground whitespace-nowrap">Split to:</span>
                         <Select
                           value={(p as Record<string, unknown>).splitUserId as string || "none"}
                           onValueChange={async (value) => {
                             const splitUserId = value === "none" ? null : value;
-                            const currentSplit = (p as Record<string, unknown>).splitAmount as number || 0;
+                            // Auto-calculate: 20% of the payment amount when assigning a collaborator
+                            const autoSplit = splitUserId
+                              ? Math.round(p.amount * 0.2 * 100) / 100
+                              : 0;
                             try {
                               const res = await fetch("/api/payments/update-split", {
                                 method: "POST",
@@ -689,14 +692,18 @@ export function PromoDetailView() {
                                 body: JSON.stringify({
                                   paymentId: p.id,
                                   splitUserId,
-                                  splitAmount: splitUserId ? currentSplit : 0,
+                                  splitAmount: splitUserId ? autoSplit : 0,
                                 }),
                               });
                               if (!res.ok) {
                                 const errData = await res.json().catch(() => ({}));
                                 throw new Error(errData.error || errData.detail || `HTTP ${res.status}`);
                               }
-                              toast.success(splitUserId ? "Split assigned to " + (collaborators.find((c) => c.id === splitUserId)?.displayName || "collaborator") : "Split removed");
+                              toast.success(
+                                splitUserId
+                                  ? `Split assigned to ${collaborators.find((c) => c.id === splitUserId)?.displayName || "collaborator"} — auto-set to ${autoSplit.toFixed(2)}€ (20%)`
+                                  : "Split removed"
+                              );
                               qc.invalidateQueries({ queryKey: ["promos"] });
                             } catch (e) {
                               toast.error("Failed to update split: " + (e instanceof Error ? e.message : "Unknown"));
@@ -750,6 +757,9 @@ export function PromoDetailView() {
                             />
                             <span className="text-xs text-muted-foreground">
                               of {formatCurrency(p.amount)} · You keep: {formatCurrency(p.amount - ((p as Record<string, unknown>).splitAmount as number || 0))}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground/60">
+                              (standard: 20% = {formatCurrency(Math.round(p.amount * 0.2 * 100) / 100)})
                             </span>
                           </>
                         ) : null}

@@ -434,7 +434,16 @@ export function MoneyViewerDashboard({ externalToken, demo }: { externalToken?: 
               />
             </div>
 
-            {/* Charts */}
+            {/* Charts — tab-aware: overview shows your share, my-split shows collaborator's splits */}
+            {(() => {
+              // Pick payments + value per payment based on active tab
+              const isSplit = activeTab === "mysplit";
+              const chartPayments = isSplit
+                ? data.payments.filter((p) => p.isMySplit)
+                : data.payments;
+              const valueOf = (p: ViewerPayment) =>
+                isSplit ? p.splitAmount : data.isCollaborator ? p.amount - (p.splitAmount || 0) : p.amount;
+              return (
             <div className="grid gap-4 lg:grid-cols-3">
               {/* Monthly bar chart */}
               <Card className="lg:col-span-2 p-5">
@@ -448,14 +457,15 @@ export function MoneyViewerDashboard({ externalToken, demo }: { externalToken?: 
                       data={(() => {
                         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
                         const months = new Map<string, { label: string; earned: number; received: number }>();
-                        for (const p of data.payments) {
+                        for (const p of chartPayments) {
                           const d = new Date(p.date);
                           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
                           const label = `${monthNames[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
                           if (!months.has(key)) months.set(key, { label, earned: 0, received: 0 });
                           const entry = months.get(key)!;
-                          entry.earned += p.amount;
-                          if (p.received) entry.received += p.amount;
+                          const val = valueOf(p);
+                          entry.earned += val;
+                          if (p.received) entry.received += val;
                         }
                         // Sort chronologically by key (oldest first for the chart)
                         return Array.from(months.entries())
@@ -489,7 +499,7 @@ export function MoneyViewerDashboard({ externalToken, demo }: { externalToken?: 
                   <ResponsiveContainer width="100%" height="100%">
                     {(() => {
                       const statusCounts = { OFFEN: 0, AUSGEZAHLT: 0, ANGEKOMMEN: 0, UEBERFAELLIG: 0 };
-                      for (const p of data.payments) {
+                      for (const p of chartPayments) {
                         const s = computePaymentStatus(p.paidOut, p.received, p.expectedDate) as keyof typeof statusCounts;
                         statusCounts[s]++;
                       }
@@ -523,6 +533,8 @@ export function MoneyViewerDashboard({ externalToken, demo }: { externalToken?: 
                 </div>
               </Card>
             </div>
+              );
+            })()}
             </>
             );
             })()}
